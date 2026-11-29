@@ -747,6 +747,50 @@ input:focus,select:focus,textarea:focus{box-shadow:0 0 0 3px color-mix(in srgb,v
 @media(max-width:390px){.top-player-showcase-card{min-height:190px}.top-player-showcase-content{padding:12px}.top-player-showcase-stats{gap:5px}.top-player-showcase-stats>div{padding:7px 6px}.top-player-showcase-stats b{font-size:10px}}
 
 </style>
+<style id="player-card-frame-scaling-v2-main">
+/* Масштаб применяется в основном документе приложения, а не только в iframe предпросмотра. */
+.profile-player-card,
+.player-card-selection-preview,
+.player-card-admin-preview { overflow: visible !important; }
+.profile-player-card { margin-top: var(--player-card-frame-overhang, 0%) !important; margin-bottom: calc(14px + var(--player-card-frame-overhang, 0%)) !important; }
+.player-card-frame-viewport {
+  position: absolute !important;
+  inset: 0 !important;
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  overflow: visible !important;
+  clip-path: inset(-50% 0 -50% 0) !important;
+  pointer-events: none !important;
+}
+.player-card-frame-viewport > img {
+  position: absolute !important;
+  left: 50% !important;
+  top: 50% !important;
+  width: var(--player-card-frame-size, 100%) !important;
+  height: var(--player-card-frame-size, 100%) !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  max-width: none !important;
+  max-height: none !important;
+  display: block !important;
+  object-fit: fill !important;
+  transform: translate(-50%, -50%) !important;
+  transform-origin: center !important;
+  pointer-events: none !important;
+}
+.profile-player-card > .player-card-frame-viewport { z-index: 1 !important; }
+.player-card-selection-preview > .player-card-frame-viewport { z-index: 3 !important; }
+.player-card-admin-preview > .player-card-frame-viewport { z-index: 2 !important; }
+.player-card-admin-preview {
+  margin-top: calc(8px + var(--player-card-frame-overhang, 0%)) !important;
+  margin-bottom: var(--player-card-frame-overhang, 0%) !important;
+}
+.cosmetics-modal .player-card-selection-preview {
+  margin-top: calc(12px + var(--player-card-frame-overhang, 0%)) !important;
+  margin-bottom: calc(12px + var(--player-card-frame-overhang, 0%)) !important;
+}
+</style>
 </head>
 <body>
 <canvas id="ambient-canvas" aria-hidden="true"></canvas>
@@ -2429,8 +2473,8 @@ function cosmeticsPanelHTML(){
   const backgroundCards=ownedCards.filter(x=>!!x.wallpaperImage);
   const activeWallpaper=ownedCards.find(x=>String(x.id)===COSMETIC_ACTIVE_PLAYER_CARD_BACKGROUND)||null;
   const activeCardFrame=ownedCards.find(x=>String(x.id)===COSMETIC_ACTIVE_PLAYER_CARD_FRAME)||null;
-  const selectionFrameScale=Math.max(.7,Math.min(1.4,Number(activeCardFrame?.frameScale)||1));
-  const preview=`<div class="player-card-selection-preview"><div class="pcsp-wall" style="${activeWallpaper?.wallpaperImage?`background-image:url('${esc(activeWallpaper.wallpaperImage)}')`:''}"></div><div class="pcsp-shade"></div><div class="pcsp-info"><strong>${esc(profile?.name||TG_USER?.first_name||'Игрок ZombixUP')}</strong><small>ID ${esc(CURRENT_ID)} · 🪙 ${(Number(profile?.balance)||0).toLocaleString('ru-RU')} золота</small><small>✨ ${(Number(profile?.bonusBalance)||0).toLocaleString('ru-RU')} бонусов</small></div>${activeCardFrame?.frameImage?`<img class="pcsp-frame" style="--player-card-frame-render-scale:${(1.12*selectionFrameScale).toFixed(3)}" src="${esc(activeCardFrame.frameImage)}" alt="">`:''}</div>`;
+  const selectionFrameScale=normalizePlayerCardFrameScale(activeCardFrame?.frameScale);
+  const preview=`<div class="player-card-selection-preview" style="--player-card-frame-size:${playerCardFrameSize(selectionFrameScale)};--player-card-frame-overhang:${playerCardFrameOverhang(selectionFrameScale)}"><div class="pcsp-wall" style="${activeWallpaper?.wallpaperImage?`background-image:url('${esc(activeWallpaper.wallpaperImage)}')`:''}"></div><div class="pcsp-shade"></div><div class="pcsp-info"><strong>${esc(profile?.name||TG_USER?.first_name||'Игрок ZombixUP')}</strong><small>ID ${esc(CURRENT_ID)} · 🪙 ${(Number(profile?.balance)||0).toLocaleString('ru-RU')} золота</small><small>✨ ${(Number(profile?.bonusBalance)||0).toLocaleString('ru-RU')} бонусов</small></div>${activeCardFrame?.frameImage?`<span class="player-card-frame-viewport pcsp-frame-viewport" aria-hidden="true"><img src="${esc(activeCardFrame.frameImage)}" alt=""></span>`:''}</div>`;
   const backgroundCardsHTML=backgroundCards.map(x=>`<button class="player-card-cosmetic ${String(x.id)===COSMETIC_ACTIVE_PLAYER_CARD_BACKGROUND?'active':''}" onclick="equipPlayerProfileCard('${esc(x.id)}','background')"><span class="player-card-mini" style="background-image:url('${esc(x.wallpaperImage||'')}')"><b>PLAYER CARD</b></span><b>${esc(x.name||'Обои карточки')}</b><small>${String(x.id)===COSMETIC_ACTIVE_PLAYER_CARD_BACKGROUND?'✓ Используются':'Установить обои'}</small></button>`).join('');
   const cardFrameCardsHTML=cardFrameCards.map(x=>`<button class="player-card-cosmetic ${String(x.id)===COSMETIC_ACTIVE_PLAYER_CARD_FRAME?'active':''}" onclick="equipPlayerProfileCard('${esc(x.id)}','frame')"><span class="player-card-mini"><b>PLAYER CARD</b>${x.frameImage?`<img src="${esc(x.frameImage)}" alt="">`:''}</span><b>${esc(x.name||'Рамка карточки')}</b><small>${String(x.id)===COSMETIC_ACTIVE_PLAYER_CARD_FRAME?'✓ Используется':'Установить рамку'}</small></button>`).join('');
   const noCardFrame=`<button class="player-card-cosmetic ${!COSMETIC_ACTIVE_PLAYER_CARD_FRAME?'active':''}" onclick="equipPlayerProfileCard('','frame')"><span class="player-card-mini"><b>PLAYER CARD</b></span><b>Без рамки</b><small>${!COSMETIC_ACTIVE_PLAYER_CARD_FRAME?'✓ Используется':'Снять рамку'}</small></button>`;
@@ -2477,7 +2521,7 @@ function openTopPlayerCard(playerId){
   const bonus=Number(user.bonusBalance)||0;
   const rank=(HOME_TOP_SPENDERS||[]).findIndex(x=>String(x.id||'')===id)+1;
   const cardRole=roleLabel?`<span class="top-player-card-role">${roleLabel}</span>`:'';
-  marketOpenModal(`<div class="top-player-card-modal top-player-profile-modal"><button class="top-player-card-close" onclick="marketCloseModal()" aria-label="Закрыть">✕</button><div class="profile-player-card top-player-public-card top-player-showcase-card" style="${esc(playerProfileCardStyle(card))}">${playerProfileCardFrame(cardFrame)}<div class="top-player-card-shade"></div><div class="top-player-showcase-content"><div class="top-player-showcase-head">${skinAvatarHTML(id,name,76,photo)}<div class="top-player-showcase-identity"><h2>${esc(name)}</h2><span>ID ${esc(id)}</span>${cardRole}</div></div><div class="top-player-showcase-stats"><div><small>БАЛАНС</small><b>🪙 ${balance.toLocaleString('ru-RU')}</b></div><div><small>БОНУСЫ</small><b>✨ ${bonus.toLocaleString('ru-RU')}</b></div><div><small>ПОЗИЦИЯ</small><b>${rank?'#'+rank:'—'}</b></div></div><div class="top-player-showcase-footer"><span>ZOMBIXUP</span><span>PLAYER CARD</span></div></div></div></div>`);
+  marketOpenModal(`<div class="top-player-card-modal top-player-profile-modal"><button class="top-player-card-close" onclick="marketCloseModal()" aria-label="Закрыть">✕</button><div class="profile-player-card top-player-public-card top-player-showcase-card" style="${esc(playerProfileCardStyle(card,cardFrame))}">${playerProfileCardFrame(cardFrame)}<div class="top-player-card-shade"></div><div class="top-player-showcase-content"><div class="top-player-showcase-head">${skinAvatarHTML(id,name,76,photo)}<div class="top-player-showcase-identity"><h2>${esc(name)}</h2><span>ID ${esc(id)}</span>${cardRole}</div></div><div class="top-player-showcase-stats"><div><small>БАЛАНС</small><b>🪙 ${balance.toLocaleString('ru-RU')}</b></div><div><small>БОНУСЫ</small><b>✨ ${bonus.toLocaleString('ru-RU')}</b></div><div><small>ПОЗИЦИЯ</small><b>${rank?'#'+rank:'—'}</b></div></div><div class="top-player-showcase-footer"><span>ZOMBIXUP</span><span>PLAYER CARD</span></div></div></div></div>`);
 }
 
 function topRewardLabel(reward){
@@ -3064,10 +3108,13 @@ function referralCardHTML() {
 
 /* --- профиль: мои тикеты --- */
 function promoActivationCardHTML(){return `<div class="card"><h3>🎟️ Промокод</h3><div class="row" style="gap:8px"><input id="promo-activate-input" maxlength=32 placeholder="Введи промокод" autocapitalize="characters" oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,32)"><button class="btn" onclick="activatePromoFromProfile()">Активировать</button></div></div>`;}
+function normalizePlayerCardFrameScale(value){const n=Number(value);return Math.max(.7,Math.min(1.4,Number.isFinite(n)&&n>0?n:1));}
+function playerCardFrameSize(value){return `${(normalizePlayerCardFrameScale(value)*100).toFixed(1)}%`;}
+function playerCardFrameOverhang(value){return `${(Math.max(0,normalizePlayerCardFrameScale(value)-1)*25).toFixed(2)}%`;}
 function getActivePlayerCard(){return COSMETIC_PLAYER_CARDS.find(x=>String(x.id)===COSMETIC_ACTIVE_PLAYER_CARD_BACKGROUND)||COSMETIC_PLAYER_CARDS.find(x=>String(x.id)===COSMETIC_ACTIVE_PLAYER_CARD)||null;}
 function getActivePlayerCardFrame(){return COSMETIC_PLAYER_CARDS.find(x=>String(x.id)===COSMETIC_ACTIVE_PLAYER_CARD_FRAME)||COSMETIC_PLAYER_CARDS.find(x=>String(x.id)===COSMETIC_ACTIVE_PLAYER_CARD)||null;}
-function playerProfileCardStyle(card){if(!card)return '';const bg=String(card.wallpaperImage||'');return `background-image:${bg?`linear-gradient(115deg,#10131bdc,#10131b99),url("${bg.replace(/"/g,'%22')}")`:'none'};background-size:cover;background-position:center;position:relative;overflow:hidden;border:1px solid #ffffff35;box-shadow:0 12px 32px #0005;`;}
-function playerProfileCardFrame(card){if(!card?.frameImage)return '';const scale=Math.max(.7,Math.min(1.4,Number(card.frameScale)||1));return `<img class="profile-player-card-frame" style="--player-card-frame-scale:${scale};--player-card-frame-render-scale:${(1.12*scale).toFixed(3)}" src="${esc(card.frameImage)}" alt="" aria-hidden="true">`;}
+function playerProfileCardStyle(card,frameCard=card){const bg=String(card?.wallpaperImage||''),scale=normalizePlayerCardFrameScale(frameCard?.frameScale);const background=card?`background-image:${bg?`linear-gradient(115deg,#10131bdc,#10131b99),url("${bg.replace(/"/g,'%22')}")`:'none'};background-size:cover;background-position:center;position:relative;overflow:hidden;border:1px solid #ffffff35;box-shadow:0 12px 32px #0005;`:'';return `${background}--player-card-frame-size:${playerCardFrameSize(scale)};--player-card-frame-overhang:${playerCardFrameOverhang(scale)};`;}
+function playerProfileCardFrame(card){if(!card?.frameImage)return '';return `<span class="player-card-frame-viewport profile-player-card-frame-viewport" aria-hidden="true"><img src="${esc(card.frameImage)}" alt=""></span>`;}
 async function equipPlayerProfileCard(cardId,slot='legacy'){try{const r=await workerRequest('/api/cosmetics/player-card/equip',{cardId:String(cardId||''),slot});const snap=await db.ref('users/'+CURRENT_ID).get();if(snap.exists())profile=snap.val();await loadCosmeticsCatalog(true);toast(r.message||'Оформление карточки изменено');rerender();}catch(e){toast(e.message||'Не удалось применить оформление');}}
 function renderProfile(c) {
   const my = Object.entries(TICKETS).filter(([, t]) => t.owner === CURRENT_ID)
@@ -3083,7 +3130,7 @@ function renderProfile(c) {
   const avatarHTML = skinAvatarHTML(CURRENT_ID,profile?.name||TG_USER?.first_name||'Игрок',76,telegramAvatar);
   const activePlayerCard=getActivePlayerCard();
   const activePlayerCardFrame=getActivePlayerCardFrame();
-  c.innerHTML = `${featureDisplayVisible('profileInfo') ? `<div class="card profile-player-card" style="${esc(playerProfileCardStyle(activePlayerCard))}">${playerProfileCardFrame(activePlayerCardFrame)}<div class="profile-player-card-content"><div style="display:flex;align-items:center;gap:14px;margin-bottom:12px">${avatarHTML}<div style="min-width:0"><h2 style="margin:0 0 5px">👤 ${playerNickHTML(CURRENT_ID,TG_USER?.first_name || profile?.name || 'Профиль')} ${hiddenAdminBadge('profileInfo')}</h2><div class="muted" style="overflow-wrap:anywhere">Telegram ID: <b>${esc(CURRENT_ID)}</b></div></div></div>
+  c.innerHTML = `${featureDisplayVisible('profileInfo') ? `<div class="card profile-player-card" style="${esc(playerProfileCardStyle(activePlayerCard,activePlayerCardFrame))}">${playerProfileCardFrame(activePlayerCardFrame)}<div class="profile-player-card-content"><div style="display:flex;align-items:center;gap:14px;margin-bottom:12px">${avatarHTML}<div style="min-width:0"><h2 style="margin:0 0 5px">👤 ${playerNickHTML(CURRENT_ID,TG_USER?.first_name || profile?.name || 'Профиль')} ${hiddenAdminBadge('profileInfo')}</h2><div class="muted" style="overflow-wrap:anywhere">Telegram ID: <b>${esc(CURRENT_ID)}</b></div></div></div>
       <p class="muted">Имя: <b>${playerNickHTML(CURRENT_ID,[TG_USER?.first_name,TG_USER?.last_name].filter(Boolean).join(' ') || profile?.name || '—')}</b></p>
       <p class="muted">Баланс: <b>${profile?.balance ?? 0}</b></p>
       ${isAdmin() ? '<span class="badge">АДМИНИСТРАТОР</span>' : ROLES[CURRENT_ID] === 'moderator' ? '<span class="badge mod">МОДЕРАТОР</span>' : ''}</div></div>` : featurePlaceholder('profileInfo')}
@@ -3555,14 +3602,50 @@ async function refreshLiveInterfacePreview(){
 .bp-fold[open]>summary{border-bottom:1px solid var(--line);margin-bottom:12px}
 .settings-panel>summary{list-style:none;cursor:pointer}
 </style>
-<style id="player-card-frame-vertical-overhang">
-/* Рамка выступает только сверху и снизу; боковые края остаются обрезанными. */
-.profile-player-card { overflow: visible !important; }
-.profile-player-card-frame { object-fit: fill !important; transform: scale(var(--player-card-frame-render-scale, 1.12)) !important; transform-origin: center !important; clip-path: inset(-60% 0 -60% 0) !important; }
-.player-card-selection-preview { overflow: visible !important; }
-.player-card-selection-preview .pcsp-frame { object-fit: fill !important; transform: scale(var(--player-card-frame-render-scale, 1.12)) !important; transform-origin: center !important; clip-path: inset(-60% 0 -60% 0) !important; }
+<style id="player-card-frame-scaling-v2">
+/* Единственная схема масштаба: изображение реально меняет ширину и высоту,
+   а viewport обрезает только боковые края и разрешает выступ сверху/снизу. */
+.profile-player-card,
+.player-card-selection-preview,
 .player-card-admin-preview { overflow: visible !important; }
-.player-card-admin-preview > img { object-fit: fill !important; transform: scale(var(--player-card-frame-render-scale, 1.12)) !important; transform-origin: center !important; clip-path: inset(-60% 0 -60% 0) !important; }
+.profile-player-card { margin-top: var(--player-card-frame-overhang, 0%) !important; margin-bottom: calc(14px + var(--player-card-frame-overhang, 0%)) !important; }
+.player-card-frame-viewport {
+  position: absolute !important;
+  inset: 0 !important;
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  overflow: visible !important;
+  clip-path: inset(-50% 0 -50% 0) !important;
+  pointer-events: none !important;
+}
+.player-card-frame-viewport > img {
+  position: absolute !important;
+  left: 50% !important;
+  top: 50% !important;
+  width: var(--player-card-frame-size, 100%) !important;
+  height: var(--player-card-frame-size, 100%) !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  max-width: none !important;
+  max-height: none !important;
+  display: block !important;
+  object-fit: fill !important;
+  transform: translate(-50%, -50%) !important;
+  transform-origin: center !important;
+  pointer-events: none !important;
+}
+.profile-player-card > .player-card-frame-viewport { z-index: 1 !important; }
+.player-card-selection-preview > .player-card-frame-viewport { z-index: 3 !important; }
+.player-card-admin-preview > .player-card-frame-viewport { z-index: 2 !important; }
+.player-card-admin-preview {
+  margin-top: calc(8px + var(--player-card-frame-overhang, 0%)) !important;
+  margin-bottom: var(--player-card-frame-overhang, 0%) !important;
+}
+.cosmetics-modal .player-card-selection-preview {
+  margin-top: calc(12px + var(--player-card-frame-overhang, 0%)) !important;
+  margin-bottom: calc(12px + var(--player-card-frame-overhang, 0%)) !important;
+}
 </style>
 </head><body><div id="app">${snapshot}</div><script>(function(){
 function cssEscape(v){return window.CSS&&CSS.escape?CSS.escape(String(v)):String(v).replace(/[^a-zA-Z0-9_-]/g,ch=>'\\'+ch)}
@@ -4506,16 +4589,17 @@ async function saveAdminZombieConfig() {
 }
 
 /* ---------- Админ-редактор рамок и одноразовых наградных кодов ---------- */
-function adminPlayerCardsHTML(){setTimeout(loadAdminPlayerCards,0);const d=ADMIN_PLAYER_CARD_DRAFT||{};const kind=d.id?(d.kind||'combined'):(d.kind||'frame');const isWallpaper=kind==='wallpaper',isFrame=kind==='frame';return `<div class="card"><div class="row" style="align-items:center;flex-wrap:wrap"><h2 style="flex:1">🪪 Элементы карточки</h2><button class="btn sec small" onclick="resetAdminPlayerCard('wallpaper')">＋ Создать обои</button><button class="btn sec small" onclick="resetAdminPlayerCard('frame')">＋ Создать рамку</button></div><input id="pc-id" type="hidden" value="${esc(d.id||'')}"><input id="pc-kind" type="hidden" value="${kind}"><div class="player-card-admin-kind">${isWallpaper?'▧ Отдельные обои карточки':isFrame?'▣ Отдельная рамка карточки':'◈ Комбинированное оформление'}</div><label>Название элемента</label><input id="pc-name" maxlength="48" placeholder="Название оформления" value="${esc(d.name||'')}"><div class="player-card-admin-grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))"><div ${isFrame?'style="display:none"':''}><label>Фоновое изображение</label><input id="pc-wallpaper-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif" onchange="setAdminPlayerCardImage('wallpaperImage',this)" ${isFrame?'disabled':''}><div class="admin-top-image-preview" id="pc-wallpaper-preview">${d.wallpaperImage?`<img src="${esc(d.wallpaperImage)}">`:'Фон не выбран'}</div><button class="btn sec small" onclick="clearAdminPlayerCardImage('wallpaperImage')" ${isFrame?'disabled':''}>Убрать фон</button></div><div ${isWallpaper?'style="display:none"':''}><label>Прозрачная рамка PNG</label><input id="pc-frame-file" type="file" accept="image/png,image/webp,image/gif" onchange="setAdminPlayerCardImage('frameImage',this)" ${isWallpaper?'disabled':''}><div class="admin-top-image-preview" id="pc-frame-preview">${d.frameImage?`<img src="${esc(d.frameImage)}">`:'Рамка не выбрана'}</div><button class="btn sec small" onclick="clearAdminPlayerCardImage('frameImage')" ${isWallpaper?'disabled':''}>Убрать рамку</button></div></div><label class="settings-toggle-row"><span><b>Активно</b></span><input id="pc-active" type="checkbox" ${d.active===false?'':'checked'}></label><h3>Предпросмотр итоговой карточки</h3><div class="player-card-admin-preview" id="pc-live-preview" style="--player-card-frame-scale:${Math.max(.7,Math.min(1.4,Number(d.frameScale)||1))};--player-card-frame-render-scale:${(1.12*Math.max(.7,Math.min(1.4,Number(d.frameScale)||1))).toFixed(3)}"><div class="player-card-admin-preview-inner" style="${d.wallpaperImage?`background-image:linear-gradient(120deg,#10131bcc,#10131b66),url('${esc(d.wallpaperImage)}')`:''}"><b>👤 Игрок ZombixUP</b><small>ID: 10000000</small></div>${d.frameImage?`<img style="--player-card-frame-render-scale:${(1.12*Math.max(.7,Math.min(1.4,Number(d.frameScale)||1))).toFixed(3)}" src="${esc(d.frameImage)}" alt="">`:''}</div>${!isWallpaper?`<label>Масштаб рамки (70–140%): <b id="pc-frame-scale-value">${Math.round((Number(d.frameScale)||1)*100)}%</b></label><input id="pc-frame-scale" type="range" min="70" max="140" value="${Math.min(140,Math.max(70,Math.round((Number(d.frameScale)||1)*100)))}" oninput="setAdminPlayerCardFrameScale(this.value)">`:''}<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn" onclick="saveAdminPlayerCard()">💾 Сохранить ${isWallpaper?'обои':isFrame?'рамку':'оформление'}</button><button class="btn sec" onclick="resetAdminPlayerCard('${kind}')">Очистить</button></div><p class="muted" id="pc-status"></p></div><div class="card"><div class="row" style="align-items:center"><h2 style="flex:1">Созданные оформления</h2><button class="btn sec small" onclick="loadAdminPlayerCards()">↻</button></div><div id="pc-list">Загрузка…</div></div>`;}
+function adminPlayerCardsHTML(){setTimeout(loadAdminPlayerCards,0);const d=ADMIN_PLAYER_CARD_DRAFT||{};const scale=normalizePlayerCardFrameScale(d.frameScale),kind=d.id?(d.kind||'combined'):(d.kind||'frame');const isWallpaper=kind==='wallpaper',isFrame=kind==='frame';return `<div class="card"><div class="row" style="align-items:center;flex-wrap:wrap"><h2 style="flex:1">🪪 Элементы карточки</h2><button class="btn sec small" onclick="resetAdminPlayerCard('wallpaper')">＋ Создать обои</button><button class="btn sec small" onclick="resetAdminPlayerCard('frame')">＋ Создать рамку</button></div><input id="pc-id" type="hidden" value="${esc(d.id||'')}"><input id="pc-kind" type="hidden" value="${kind}"><div class="player-card-admin-kind">${isWallpaper?'▧ Отдельные обои карточки':isFrame?'▣ Отдельная рамка карточки':'◈ Комбинированное оформление'}</div><label>Название элемента</label><input id="pc-name" maxlength="48" placeholder="Название оформления" value="${esc(d.name||'')}"><div class="player-card-admin-grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))"><div ${isFrame?'style="display:none"':''}><label>Фоновое изображение</label><input id="pc-wallpaper-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif" onchange="setAdminPlayerCardImage('wallpaperImage',this)" ${isFrame?'disabled':''}><div class="admin-top-image-preview" id="pc-wallpaper-preview">${d.wallpaperImage?`<img src="${esc(d.wallpaperImage)}">`:'Фон не выбран'}</div><button class="btn sec small" onclick="clearAdminPlayerCardImage('wallpaperImage')" ${isFrame?'disabled':''}>Убрать фон</button></div><div ${isWallpaper?'style="display:none"':''}><label>Прозрачная рамка PNG</label><input id="pc-frame-file" type="file" accept="image/png,image/webp,image/gif" onchange="setAdminPlayerCardImage('frameImage',this)" ${isWallpaper?'disabled':''}><div class="admin-top-image-preview" id="pc-frame-preview">${d.frameImage?`<img src="${esc(d.frameImage)}">`:'Рамка не выбрана'}</div><button class="btn sec small" onclick="clearAdminPlayerCardImage('frameImage')" ${isWallpaper?'disabled':''}>Убрать рамку</button></div></div><label class="settings-toggle-row"><span><b>Активно</b></span><input id="pc-active" type="checkbox" ${d.active===false?'':'checked'}></label><h3>Предпросмотр итоговой карточки</h3><div class="player-card-admin-preview" id="pc-live-preview" style="--player-card-frame-size:${playerCardFrameSize(scale)};--player-card-frame-overhang:${playerCardFrameOverhang(scale)}"><div class="player-card-admin-preview-inner" style="${d.wallpaperImage?`background-image:linear-gradient(120deg,#10131bcc,#10131b66),url('${esc(d.wallpaperImage)}')`:''}"><b>👤 Игрок ZombixUP</b><small>ID: 10000000</small></div>${d.frameImage?`<span class="player-card-frame-viewport admin-player-card-frame-viewport" aria-hidden="true"><img src="${esc(d.frameImage)}" alt=""></span>`:''}</div>${!isWallpaper?`<label>Размер рамки (70–140%): <b id="pc-frame-scale-value">${Math.round(scale*100)}%</b></label><input id="pc-frame-scale" type="range" min="70" max="140" step="1" value="${Math.round(scale*100)}" oninput="setAdminPlayerCardFrameScale(this.value)"><small class="muted">100% — исходный размер. 120% — рамка на 20% больше по ширине и высоте.</small>`:''}<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn" onclick="saveAdminPlayerCard()">💾 Сохранить ${isWallpaper?'обои':isFrame?'рамку':'оформление'}</button><button class="btn sec" onclick="resetAdminPlayerCard('${kind}')">Очистить</button></div><p class="muted" id="pc-status"></p></div><div class="card"><div class="row" style="align-items:center"><h2 style="flex:1">Созданные оформления</h2><button class="btn sec small" onclick="loadAdminPlayerCards()">↻</button></div><div id="pc-list">Загрузка…</div></div>`;}
 
-function updateAdminPlayerCardPreview(){const d=ADMIN_PLAYER_CARD_DRAFT||{},wall=document.getElementById('pc-live-preview');if(!wall)return;const scale=Math.max(.7,Math.min(1.4,Number(d.frameScale)||1)),renderScale=(1.12*scale).toFixed(3);wall.style.setProperty('--player-card-frame-scale',String(scale));wall.style.setProperty('--player-card-frame-render-scale',renderScale);wall.innerHTML=`<div class="player-card-admin-preview-inner" style="${d.wallpaperImage?`background-image:linear-gradient(120deg,#10131bcc,#10131b66),url('${esc(d.wallpaperImage)}')`:''}"><b>👤 Игрок ZombixUP</b><small>Telegram ID: 123456789 · Баланс: 2500 G</small></div>${d.frameImage?`<img style="--player-card-frame-render-scale:${renderScale}" src="${esc(d.frameImage)}" alt="">`:''}`;}
-function setAdminPlayerCardFrameScale(value){const scale=Math.max(.7,Math.min(1.4,Number(value)/100||1)),renderScale=(1.12*scale).toFixed(3);ADMIN_PLAYER_CARD_DRAFT=ADMIN_PLAYER_CARD_DRAFT||{};ADMIN_PLAYER_CARD_DRAFT.frameScale=scale;const label=document.getElementById('pc-frame-scale-value');if(label)label.textContent=Math.round(scale*100)+'%';const preview=document.getElementById('pc-live-preview');if(preview){preview.style.setProperty('--player-card-frame-scale',String(scale));preview.style.setProperty('--player-card-frame-render-scale',renderScale);const frame=preview.querySelector(':scope > img');if(frame)frame.style.setProperty('--player-card-frame-render-scale',renderScale);}}
+function updateAdminPlayerCardPreview(){const d=ADMIN_PLAYER_CARD_DRAFT||{},wall=document.getElementById('pc-live-preview');if(!wall)return;const scale=normalizePlayerCardFrameScale(d.frameScale);wall.style.setProperty('--player-card-frame-size',playerCardFrameSize(scale));wall.style.setProperty('--player-card-frame-overhang',playerCardFrameOverhang(scale));wall.innerHTML=`<div class="player-card-admin-preview-inner" style="${d.wallpaperImage?`background-image:linear-gradient(120deg,#10131bcc,#10131b66),url('${esc(d.wallpaperImage)}')`:''}"><b>👤 Игрок ZombixUP</b><small>Telegram ID: 123456789 · Баланс: 2500 G</small></div>${d.frameImage?`<span class="player-card-frame-viewport admin-player-card-frame-viewport" aria-hidden="true"><img src="${esc(d.frameImage)}" alt=""></span>`:''}`;}
+function setAdminPlayerCardFrameScale(value){const scale=normalizePlayerCardFrameScale(Number(value)/100);ADMIN_PLAYER_CARD_DRAFT=ADMIN_PLAYER_CARD_DRAFT||{};ADMIN_PLAYER_CARD_DRAFT.frameScale=scale;const label=document.getElementById('pc-frame-scale-value');if(label)label.textContent=Math.round(scale*100)+'%';const preview=document.getElementById('pc-live-preview');if(preview){preview.style.setProperty('--player-card-frame-size',playerCardFrameSize(scale));preview.style.setProperty('--player-card-frame-overhang',playerCardFrameOverhang(scale));}}
+
 async function setAdminPlayerCardImage(kind,input){const file=input?.files?.[0];if(!file)return;try{const src=await interfaceImageFileToDataURL(file);ADMIN_PLAYER_CARD_DRAFT=ADMIN_PLAYER_CARD_DRAFT||{};ADMIN_PLAYER_CARD_DRAFT[kind]=src;const box=document.getElementById(kind==='frameImage'?'pc-frame-preview':'pc-wallpaper-preview');if(box)box.innerHTML=`<img src="${esc(src)}" alt="">`;updateAdminPlayerCardPreview();}catch(e){toast(e.message||'Не удалось обработать изображение');input.value='';}}
 function clearAdminPlayerCardImage(kind){ADMIN_PLAYER_CARD_DRAFT=ADMIN_PLAYER_CARD_DRAFT||{};ADMIN_PLAYER_CARD_DRAFT[kind]='';const box=document.getElementById(kind==='frameImage'?'pc-frame-preview':'pc-wallpaper-preview');if(box)box.textContent=kind==='frameImage'?'Рамка не выбрана':'Фоновое изображение не выбрано';const input=document.getElementById(kind==='frameImage'?'pc-frame-file':'pc-wallpaper-file');if(input)input.value='';updateAdminPlayerCardPreview();}
 function resetAdminPlayerCard(kind='frame'){ADMIN_PLAYER_CARD_DRAFT={kind:kind==='wallpaper'?'wallpaper':'frame',frameScale:1};drawAdminBody();}
 function editAdminPlayerCard(id){const x=ADMIN_PLAYER_CARDS.find(c=>String(c.id)===String(id));if(!x)return;ADMIN_PLAYER_CARD_DRAFT=JSON.parse(JSON.stringify(x));drawAdminBody();}
 async function loadAdminPlayerCards(){if(!isAdmin()||adminSub!=='player-cards')return;try{const r=await workerRequest('/api/admin/cosmetics/player-cards/list',{});ADMIN_PLAYER_CARDS=r.cards||[];const host=document.getElementById('pc-list');if(host)host.innerHTML=ADMIN_PLAYER_CARDS.map(x=>`<div class="cosmetic-admin-row"><div class="player-card-list-thumb" style="${x.wallpaperImage?`background-image:url('${esc(x.wallpaperImage)}')`:''}">${x.frameImage?`<img src="${esc(x.frameImage)}" alt="">`:''}</div><div class="cosmetic-admin-row-info"><b>${esc(x.name)}</b><small>${x.active===false?'Отключено':'Активно'} · ${x.kind==='frame'?'Рамка':x.kind==='wallpaper'?'Обои':'Рамка + обои'} · ID: ${esc(x.id)}</small></div><button class="btn sec small" onclick="editAdminPlayerCard('${esc(x.id)}')">Изменить</button><button class="btn danger small" onclick="deleteAdminPlayerCard('${esc(x.id)}')">Удалить</button></div>`).join('')||'<p class="muted">Оформления ещё не созданы.</p>'; }catch(e){const host=document.getElementById('pc-list');if(host)host.textContent=e.message||'Не удалось загрузить список';}}
-async function saveAdminPlayerCard(){const kind=document.getElementById('pc-kind')?.value||'frame';const draft=ADMIN_PLAYER_CARD_DRAFT||{};const data={id:String(document.getElementById('pc-id')?.value||''),name:String(document.getElementById('pc-name')?.value||'').trim(),kind,wallpaperImage:kind==='wallpaper'||kind==='combined'?String(draft.wallpaperImage||''):'',frameImage:kind==='frame'||kind==='combined'?String(draft.frameImage||''):'',frameScale:Math.max(.7,Math.min(1.4,Number(draft.frameScale)||1)),active:!!document.getElementById('pc-active')?.checked};if(data.name.length<2)return toast('Укажи название минимум из 2 символов');if(kind==='wallpaper'&&!data.wallpaperImage)return toast('Добавь только фоновое изображение');if(kind==='frame'&&!data.frameImage)return toast('Добавь только изображение рамки');if(kind==='combined'&&(!data.wallpaperImage||!data.frameImage))return toast('Для комбинированного оформления нужны оба изображения');try{const r=await workerRequest('/api/admin/cosmetics/player-cards/save',data);ADMIN_PLAYER_CARD_DRAFT={...r.card};toast(kind==='wallpaper'?'Обои сохранены отдельно':kind==='frame'?'Рамка сохранена отдельно':'Оформление сохранено');await loadAdminPlayerCards();drawAdminBody();}catch(e){const st=document.getElementById('pc-status');if(st)st.textContent=e.message||'Не удалось сохранить';toast(e.message||'Не удалось сохранить оформление');}}
+async function saveAdminPlayerCard(){const kind=document.getElementById('pc-kind')?.value||'frame';const draft=ADMIN_PLAYER_CARD_DRAFT||{};const data={id:String(document.getElementById('pc-id')?.value||''),name:String(document.getElementById('pc-name')?.value||'').trim(),kind,wallpaperImage:kind==='wallpaper'||kind==='combined'?String(draft.wallpaperImage||''):'',frameImage:kind==='frame'||kind==='combined'?String(draft.frameImage||''):'',frameScale:normalizePlayerCardFrameScale(draft.frameScale),active:!!document.getElementById('pc-active')?.checked};if(data.name.length<2)return toast('Укажи название минимум из 2 символов');if(kind==='wallpaper'&&!data.wallpaperImage)return toast('Добавь только фоновое изображение');if(kind==='frame'&&!data.frameImage)return toast('Добавь только изображение рамки');if(kind==='combined'&&(!data.wallpaperImage||!data.frameImage))return toast('Для комбинированного оформления нужны оба изображения');try{const r=await workerRequest('/api/admin/cosmetics/player-cards/save',data);ADMIN_PLAYER_CARD_DRAFT={...r.card};toast(kind==='wallpaper'?'Обои сохранены отдельно':kind==='frame'?'Рамка сохранена отдельно':'Оформление сохранено');await loadAdminPlayerCards();drawAdminBody();}catch(e){const st=document.getElementById('pc-status');if(st)st.textContent=e.message||'Не удалось сохранить';toast(e.message||'Не удалось сохранить оформление');}}
 async function deleteAdminPlayerCard(id){const card=ADMIN_PLAYER_CARDS.find(x=>x.id===id);if(!card||!confirm(`Удалить «${card.name}»? Оно будет снято у игроков и удалено из их коллекций.`))return;try{await workerRequest('/api/admin/cosmetics/player-cards/delete',{id});if(ADMIN_PLAYER_CARD_DRAFT?.id===id)ADMIN_PLAYER_CARD_DRAFT=null;toast('Оформление удалено');await loadAdminPlayerCards();}catch(e){toast(e.message||'Не удалось удалить оформление');}}
 
 function adminCosmeticsHTML(){
